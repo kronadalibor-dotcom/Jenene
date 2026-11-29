@@ -1,0 +1,53 @@
+name: Unzip and Build APK
+
+on:
+push:
+branches: [ main, master ]
+workflow_dispatch:
+
+jobs:
+build:
+runs-on: ubuntu-latest
+
+steps:
+- name: Kód letöltése
+uses: actions/checkout@v4
+
+- name: ZIP kibontása
+run: |
+unzip -o "*.zip" -d app_project
+ls -la app_project
+
+- name: Java 17 beállítása
+uses: actions/setup-java@v5
+with:
+distribution: 'temurin'
+java-version: '17'
+
+- name: Gradle 9.3.1 telepítése
+uses: gradle/actions/setup-gradle@v4
+with:
+gradle-version: '9.3.1'
+cache-disabled: true
+
+- name: Debug kulcs létrehozása a pontos útvonalra
+run: |
+keytool -genkey -v -keystore app_project/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+find app_project -type d -name "app" -exec cp app_project/debug.keystore {}/ ;
+
+- name: APK fordítása
+run: |
+ROOT_DIR=
+
+ROOT_DIR" ]; then
+ROOT_DIR=
+
+ROOT_DIR"
+cd "$ROOT_DIR"
+gradle assembleDebug --no-daemon --stacktrace
+
+- name: Kész APK feltöltése letöltéshez
+uses: actions/upload-artifact@v4
+with:
+name: S26-ProCamera-APK
+path: "**/build/outputs/apk/debug/*.apk"
